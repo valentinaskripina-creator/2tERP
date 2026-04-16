@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторная работа №2 · Датчики температуры · Интерактивная симуляция</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+        }
+        body {
+            background: #f0f4f8;
+            margin: 0;
+            padding: 20px;
+            color: #1e2b3c;
+        }
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        h1 {
+            border-left: 6px solid #c0392b;
+            padding-left: 20px;
+            margin-bottom: 5px;
+            color: #1e3a5f;
+        }
+        .subtitle {
+            color: #4a627a;
+            margin-bottom: 25px;
+            font-style: italic;
+        }
+        
+        /* Панель управления температурой */
+        .temp-panel {
+            background: linear-gradient(135deg, #2c3e50, #1a252f);
+            border-radius: 30px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .temp-display {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+        .temp-value {
+            background: #0f1a24;
+            color: #ffd966;
+            font-family: 'Courier New', monospace;
+            font-size: 4rem;
+            font-weight: bold;
+            padding: 15px 35px;
+            border-radius: 25px;
+            box-shadow: inset 0 0 15px #000;
+            border: 2px solid #5d7b9c;
+            min-width: 200px;
+            text-align: center;
+        }
+        .temp-unit {
+            font-size: 2rem;
+            color: #b0c4de;
+            margin-left: 10px;
+        }
+        .temp-slider-container {
+            flex: 1;
+            min-width: 300px;
+        }
+        .temp-slider-container input {
+            width: 100%;
+            height: 12px;
+            border-radius: 10px;
+            background: #3a5a7a;
+        }
+        .temp-slider-container span {
+            color: white;
+            font-size: 1.1rem;
+            margin-left: 10px;
+        }
+        
+        /* Датчики — показания */
+        .sensors-dashboard {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .sensor-card {
+            background: white;
+            border-radius: 20px;
+            padding: 18px 12px;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+            border-top: 6px solid;
+            transition: transform 0.1s;
+        }
+        .sensor-card:hover { transform: translateY(-3px); }
+        .sensor-card.tc { border-color: #e74c3c; }
+        .sensor-card.pt { border-color: #2980b9; }
+        .sensor-card.ntc { border-color: #8e44ad; }
+        .sensor-card.lm { border-color: #27ae60; }
+        .sensor-card.pyro { border-color: #f39c12; }
+        
+        .sensor-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+        }
+        .sensor-reading {
+            font-family: 'Courier New', monospace;
+            font-size: 2rem;
+            font-weight: bold;
+            background: #f4f7fc;
+            padding: 10px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 10px 0;
+            border: 1px solid #cbd6e3;
+        }
+        .sensor-unit { font-size: 1rem; color: #5d7b9c; }
+        .sensor-params {
+            margin-top: 12px;
+            font-size: 0.8rem;
+        }
+        .param-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        .param-row input {
+            width: 80px;
+            padding: 3px;
+            border-radius: 6px;
+            border: 1px solid #9bb7d4;
+            text-align: center;
+        }
+        
+        /* Координатные оси для ручного построения */
+        .graph-paper {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin: 30px 0;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.05);
+        }
+        .axis-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+        }
+        .axis-item {
+            border: 1px solid #d0dce8;
+            border-radius: 16px;
+            padding: 15px;
+            background: #fafbfc;
+        }
+        .axis-title {
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        .axis-canvas {
+            position: relative;
+            height: 220px;
+            margin-left: 50px;
+            border-left: 2px solid #2c3e50;
+            border-bottom: 2px solid #2c3e50;
+        }
+        .axis-label-y {
+            position: absolute;
+            left: -45px;
+            top: 40%;
+            transform: rotate(-90deg);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .axis-label-x {
+            position: absolute;
+            bottom: -22px;
+            left: 40%;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .y-ticks {
+            position: absolute;
+            left: -55px;
+            top: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            text-align: right;
+            width: 45px;
+        }
+        .x-ticks {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 5px;
+            margin-top: 5px;
+            font-size: 0.75rem;
+        }
+        
+        /* Инструкция и таблица */
+        .instruction-card {
+            background: #e9f2fa;
+            border-radius: 20px;
+            padding: 20px 25px;
+            margin: 30px 0;
+            border-left: 8px solid #2980b9;
+        }
+        .step {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+        .step-num {
+            background: #1e3a5f;
+            color: white;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .btn {
+            background: #3a5a7a;
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 10px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            margin-right: 10px;
+            border: 1px solid #bdd3e8;
+        }
+        .btn:hover { background: #4f7a9e; }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        .data-table th {
+            background: #34495e;
+            color: white;
+            padding: 10px;
+        }
+        .data-table td {
+            border: 1px solid #cbd6e3;
+            padding: 8px;
+            text-align: center;
+        }
+        .data-table .reading-cell {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            background: #f4f9ff;
+        }
+        .analysis-box {
+            background: #f8f5e9;
+            border-radius: 18px;
+            padding: 20px;
+            margin: 25px 0;
+        }
+        .print-btn {
+            background: #27ae60;
+            margin-top: 20px;
+        }
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🧪 Лабораторный стенд «ДТИ» · Датчики температуры</h1>
+    <div class="subtitle">Работа №2 · Меняйте температуру и параметры — наблюдайте за показаниями, стройте графики сами</div>
+
+    <!-- ПАНЕЛЬ УПРАВЛЕНИЯ ТЕМПЕРАТУРОЙ -->
+    <div class="temp-panel no-print">
+        <div class="temp-display">
+            <div>
+                <span style="color:#b0c4de; font-size:1.2rem;">🌡️ Текущая температура</span>
+                <div style="display:flex; align-items: baseline;">
+                    <div class="temp-value" id="tempDisplay">25.0</div>
+                    <span class="temp-unit">°C</span>
+                </div>
+            </div>
+            <div class="temp-slider-container">
+                <div style="display:flex; justify-content:space-between; color:white; margin-bottom:8px;">
+                    <span>20°C</span>
+                    <span id="sliderValueLabel">25.0°C</span>
+                    <span>120°C</span>
+                </div>
+                <input type="range" id="tempSlider" min="20" max="120" value="25" step="0.5">
+                <p style="color:#a0bcd8; margin-top:12px; font-size:0.9rem;">
+                    ⚡ Двигайте ползунок — показания датчиков меняются. Снимайте данные для таблицы.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ДАТЧИКИ — ТЕКУЩИЕ ПОКАЗАНИЯ -->
+    <h2>📊 Текущие показания датчиков</h2>
+    <div class="sensors-dashboard">
+        <!-- Термопара -->
+        <div class="sensor-card tc">
+            <div class="sensor-name">🔥 Термопара (тип K)</div>
+            <div class="sensor-reading" id="tcReading">1.025</div>
+            <div class="sensor-unit">мВ</div>
+            <div class="sensor-params no-print">
+                <div class="param-row"><span>Чувствительность:</span><input type="number" id="tcSens" value="41.0" step="0.5"> <span>мкВ/°C</span></div>
+                <div class="param-row"><span>Смещение:</span><input type="number" id="tcOffset" value="0.0" step="0.1"> <span>мВ</span></div>
+            </div>
+        </div>
+        <!-- Pt100 -->
+        <div class="sensor-card pt">
+            <div class="sensor-name">🧪 Платиновый Pt100</div>
+            <div class="sensor-reading" id="ptReading">109.63</div>
+            <div class="sensor-unit">Ом</div>
+            <div class="sensor-params no-print">
+                <div class="param-row"><span>R₀ (0°C):</span><input type="number" id="ptR0" value="100.0"> <span>Ом</span></div>
+                <div class="param-row"><span>α (ТКС):</span><input type="number" id="ptAlpha" value="0.00385" step="0.0001"> <span>1/°C</span></div>
+            </div>
+        </div>
+        <!-- Термистор -->
+        <div class="sensor-card ntc">
+            <div class="sensor-name">🌡️ Термистор NTC</div>
+            <div class="sensor-reading" id="ntcReading">10000</div>
+            <div class="sensor-unit">Ом</div>
+            <div class="sensor-params no-print">
+                <div class="param-row"><span>R₂₅:</span><input type="number" id="ntcR25" value="10000"> <span>Ом</span></div>
+                <div class="param-row"><span>B (beta):</span><input type="number" id="ntcB" value="3950"> <span>K</span></div>
+            </div>
+        </div>
+        <!-- LM335 -->
+        <div class="sensor-card lm">
+            <div class="sensor-name">🔌 Интегральный LM335</div>
+            <div class="sensor-reading" id="lmReading">2.982</div>
+            <div class="sensor-unit">В</div>
+            <div class="sensor-params no-print">
+                <div class="param-row"><span>Чувств.:</span><input type="number" id="lmSens" value="10.0"> <span>мВ/°C</span></div>
+                <div class="param-row"><span>U(0°C):</span><input type="number" id="lmOffset" value="2.732" step="0.001"> <span>В</span></div>
+            </div>
+        </div>
+        <!-- Пирометр -->
+        <div class="sensor-card pyro">
+            <div class="sensor-name">🔥 ИК Пирометр</div>
+            <div class="sensor-reading" id="pyroReading">0.841</div>
+            <div class="sensor-unit">В</div>
+            <div class="sensor-params no-print">
+                <div class="param-row"><span>k:</span><input type="number" id="pyroK" value="1.0e-9" step="1e-10"></div>
+                <div class="param-row"><span>n:</span><input type="number" id="pyroN" value="4.0" step="0.1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ТАБЛИЦА ДЛЯ ЗАПИСИ ДАННЫХ -->
+    <h2>📋 Таблица экспериментальных данных (заполняйте при разных температурах)</h2>
+    <table class="data-table" id="dataTable">
+        <thead>
+            <tr>
+                <th>T, °C</th>
+                <th>Термопара, мВ</th>
+                <th>Pt100, Ом</th>
+                <th>Термистор, Ом</th>
+                <th>LM335, В</th>
+                <th>Пирометр, В</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            <!-- Заполняется через JS -->
+        </tbody>
+    </table>
+    <div class="no-print" style="margin-bottom:20px;">
+        <button class="btn" id="addRowBtn">📌 Записать текущие показания в таблицу</button>
+        <button class="btn" id="clearTableBtn">🧹 Очистить таблицу</button>
+        <button class="btn" id="autoFillBtn">⚡ Автозаполнить (25-80°C через 5°C)</button>
+        <button class="btn" id="resetParamsBtn">🔄 Сброс параметров</button>
+    </div>
+
+    <!-- КООРДИНАТНЫЕ ОСИ ДЛЯ ГРАФИКОВ -->
+    <div class="graph-paper">
+        <h2 style="margin-top:0;">📐 Координатные оси для построения графиков в тетради</h2>
+        <p>Перенесите оси в тетрадь, отметьте точки из таблицы выше, постройте градуировочные характеристики.</p>
+        
+        <div class="axis-grid">
+            <!-- Термопара -->
+            <div class="axis-item">
+                <div class="axis-title">🔥 Термопара (тип K)</div>
+                <div class="axis-canvas">
+                    <div class="axis-label-y">e, мВ</div>
+                    <div class="axis-label-x">Температура, °C</div>
+                    <div class="y-ticks"><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span><span>0</span></div>
+                    <div class="x-ticks" style="position:absolute; bottom:-20px; width:100%;"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+                </div>
+            </div>
+            <!-- Pt100 -->
+            <div class="axis-item">
+                <div class="axis-title">🧪 Платиновый Pt100</div>
+                <div class="axis-canvas">
+                    <div class="axis-label-y">R, Ом</div>
+                    <div class="axis-label-x">Температура, °C</div>
+                    <div class="y-ticks"><span>150</span><span>140</span><span>130</span><span>120</span><span>110</span><span>100</span></div>
+                    <div class="x-ticks" style="position:absolute; bottom:-20px; width:100%;"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+                </div>
+            </div>
+            <!-- Термистор -->
+            <div class="axis-item">
+                <div class="axis-title">🌡️ Термистор NTC</div>
+                <div class="axis-canvas">
+                    <div class="axis-label-y">R, кОм</div>
+                    <div class="axis-label-x">Температура, °C</div>
+                    <div class="y-ticks"><span>12</span><span>10</span><span>8</span><span>6</span><span>4</span><span>2</span><span>0</span></div>
+                    <div class="x-ticks" style="position:absolute; bottom:-20px; width:100%;"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+                </div>
+            </div>
+            <!-- LM335 -->
+            <div class="axis-item">
+                <div class="axis-title">🔌 Интегральный LM335</div>
+                <div class="axis-canvas">
+                    <div class="axis-label-y">U, В</div>
+                    <div class="axis-label-x">Температура, °C</div>
+                    <div class="y-ticks"><span>4.0</span><span>3.8</span><span>3.6</span><span>3.4</span><span>3.2</span><span>3.0</span><span>2.8</span></div>
+                    <div class="x-ticks" style="position:absolute; bottom:-20px; width:100%;"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+                </div>
+            </div>
+            <!-- Пирометр -->
+            <div class="axis-item">
+                <div class="axis-title">🔥 ИК Пирометр</div>
+                <div class="axis-canvas">
+                    <div class="axis-label-y">U, В</div>
+                    <div class="axis-label-x">Температура, °C</div>
+                    <div class="y-ticks"><span>2.5</span><span>2.0</span><span>1.5</span><span>1.0</span><span>0.5</span><span>0</span></div>
+                    <div class="x-ticks" style="position:absolute; bottom:-20px; width:100%;"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ИНСТРУКЦИЯ -->
+    <div class="instruction-card no-print">
+        <h3 style="margin-top:0;">📋 Как работать</h3>
+        <div class="step"><span class="step-num">1</span> <strong>Меняйте температуру</strong> — двигайте ползунок. Показания датчиков обновляются.</div>
+        <div class="step"><span class="step-num">2</span> <strong>Изучайте параметры</strong> — меняйте числа в карточках датчиков, смотрите как меняются показания.</div>
+        <div class="step"><span class="step-num">3</span> <strong>Записывайте данные</strong> — нажимайте «Записать», чтобы добавить текущие показания в таблицу.</div>
+        <div class="step"><span class="step-num">4</span> <strong>Стройте графики</strong> — перенесите координатные оси в тетрадь, отметьте точки из таблицы.</div>
+        <button class="btn print-btn" onclick="window.print()">🖨️ Распечатать (таблица + оси координат)</button>
+    </div>
+
+    <!-- ВЫВОДЫ -->
+    <div class="analysis-box">
+        <h3>🔍 Анализ и выводы</h3>
+        <p><strong>Термопара:</strong> напряжение ___________ с температурой, чувствительность ~<span id="tcSensDisplay">41</span> мкВ/°C.</p>
+        <p><strong>Pt100:</strong> сопротивление ___________ зависит от температуры, ТКС = <span id="ptAlphaDisplay">0.00385</span> 1/°C.</p>
+        <p><strong>Термистор:</strong> сопротивление ___________ с ростом температуры (NTC). При 25°C ≈ <span id="ntc25Display">10000</span> Ом.</p>
+        <p><strong>LM335:</strong> выходное напряжение ___________ абсолютной температуре, ~10 мВ/°C.</p>
+        <p><strong>Пирометр:</strong> характеристика ___________ (закон Стефана-Больцмана, ~T⁴).</p>
+        <h3>❓ Контрольные вопросы</h3>
+        <ol>
+            <li>Принцип работы термопары. Из каких материалов тип K?</li>
+            <li>Отличие металлического терморезистора от полупроводникового.</li>
+            <li>Принцип работы ИК пирометра, его преимущества.</li>
+            <li>Температурные диапазоны изученных датчиков.</li>
+        </ol>
+    </div>
+</div>
+
+<script>
+    (function(){
+        let currentTemp = 25.0;
+        const tempSlider = document.getElementById('tempSlider');
+        const tempDisplay = document.getElementById('tempDisplay');
+        const sliderValueLabel = document.getElementById('sliderValueLabel');
+        
+        const tcSens = document.getElementById('tcSens'), tcOffset = document.getElementById('tcOffset'), tcReading = document.getElementById('tcReading');
+        const ptR0 = document.getElementById('ptR0'), ptAlpha = document.getElementById('ptAlpha'), ptReading = document.getElementById('ptReading');
+        const ntcR25 = document.getElementById('ntcR25'), ntcB = document.getElementById('ntcB'), ntcReading = document.getElementById('ntcReading');
+        const lmSens = document.getElementById('lmSens'), lmOffset = document.getElementById('lmOffset'), lmReading = document.getElementById('lmReading');
+        const pyroK = document.getElementById('pyroK'), pyroN = document.getElementById('pyroN'), pyroReading = document.getElementById('pyroReading');
+        
+        const tableBody = document.getElementById('tableBody');
+        
+        function calcTC(T) { return (parseFloat(tcSens.value)/1000) * T + parseFloat(tcOffset.value); }
+        function calcPT(T) { return parseFloat(ptR0.value) * (1 + parseFloat(ptAlpha.value) * T); }
+        function calcNTC(T) { const r25=parseFloat(ntcR25.value), B=parseFloat(ntcB.value), T0=298.15; return r25 * Math.exp(B*(1/(T+273.15)-1/T0)); }
+        function calcLM(T) { return parseFloat(lmOffset.value) + (parseFloat(lmSens.value)/1000) * T; }
+        function calcPyro(T) { return parseFloat(pyroK.value) * Math.pow(T+273.15, parseFloat(pyroN.value)); }
+        
+        function updateReadings() {
+            const T = currentTemp;
+            tcReading.textContent = calcTC(T).toFixed(3);
+            ptReading.textContent = calcPT(T).toFixed(2);
+            ntcReading.textContent = Math.round(calcNTC(T));
+            lmReading.textContent = calcLM(T).toFixed(3);
+            pyroReading.textContent = calcPyro(T).toFixed(4);
+            document.getElementById('tcSensDisplay').textContent = parseFloat(tcSens.value).toFixed(1);
+            document.getElementById('ptAlphaDisplay').textContent = parseFloat(ptAlpha.value).toFixed(5);
+            document.getElementById('ntc25Display').textContent = parseFloat(ntcR25.value);
+        }
+        
+        function handleTempChange() {
+            currentTemp = parseFloat(tempSlider.value);
+            tempDisplay.textContent = currentTemp.toFixed(1);
+            sliderValueLabel.textContent = currentTemp.toFixed(1) + '°C';
+            updateReadings();
+        }
+        
+        function addRow() {
+            const T = currentTemp;
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${T.toFixed(1)}</td>
+                <td class="reading-cell">${calcTC(T).toFixed(3)}</td>
+                <td class="reading-cell">${calcPT(T).toFixed(2)}</td>
+                <td class="reading-cell">${Math.round(calcNTC(T))}</td>
+                <td class="reading-cell">${calcLM(T).toFixed(3)}</td>
+                <td class="reading-cell">${calcPyro(T).toFixed(4)}</td>
+            `;
+            tableBody.appendChild(row);
+        }
+        
+        function clearTable() { tableBody.innerHTML = ''; }
+        
+        function autoFill() {
+            clearTable();
+            for (let t = 25; t <= 80; t += 5) {
+                currentTemp = t;
+                updateReadings();
+                addRow();
+            }
+            currentTemp = 25;
+            tempSlider.value = 25;
+            updateReadings();
+            tempDisplay.textContent = '25.0';
+            sliderValueLabel.textContent = '25.0°C';
+        }
+        
+        function resetParams() {
+            tcSens.value = '41.0'; tcOffset.value = '0.0';
+            ptR0.value = '100.0'; ptAlpha.value = '0.00385';
+            ntcR25.value = '10000'; ntcB.value = '3950';
+            lmSens.value = '10.0'; lmOffset.value = '2.732';
+            pyroK.value = '1.0e-9'; pyroN.value = '4.0';
+            updateReadings();
+        }
+        
+        tempSlider.addEventListener('input', handleTempChange);
+        document.getElementById('addRowBtn').addEventListener('click', addRow);
+        document.getElementById('clearTableBtn').addEventListener('click', clearTable);
+        document.getElementById('autoFillBtn').addEventListener('click', autoFill);
+        document.getElementById('resetParamsBtn').addEventListener('click', resetParams);
+        
+        [tcSens, tcOffset, ptR0, ptAlpha, ntcR25, ntcB, lmSens, lmOffset, pyroK, pyroN].forEach(el => el.addEventListener('input', updateReadings));
+        
+        updateReadings();
+        autoFill(); // начальное заполнение таблицы
+    })();
+</script>
+</body>
+</html>
